@@ -35,7 +35,6 @@ let contextLost = false;
 const resources = { programs: new Set(), shaders: new Set(), buffers: new Set(), framebuffers: new Set(), textures: new Set() };
 
 const canvas = document.getElementsByTagName("canvas")[0];
-let adaptiveResolutionScale = 1.0;
 resizeCanvas();
 
 let config = {
@@ -1410,16 +1409,11 @@ multipleSplats(parseInt(Math.random() * 20) + 5);
 
 let lastUpdateTime = Date.now();
 let colorUpdateTimer = 0.0;
-let lastFrameTimestamp = null;
-let slowFrameCount = 0;
-let fastFrameCount = 0;
 function onVisibilityChange() {
   if (document.hidden) {
     cancelAnimationFrame(frameId); frameId = 0;
   } else if (!disposed && !contextLost && !frameId) {
     lastUpdateTime = Date.now();
-    lastFrameTimestamp = null;
-    slowFrameCount = fastFrameCount = 0;
     frameId = requestAnimationFrame(update);
   }
 }
@@ -1455,29 +1449,9 @@ function cleanup() {
   resources.framebuffers.clear(); resources.textures.clear();
 }
 
-function update(timestamp) {
+function update() {
   frameId = 0;
   if (disposed || contextLost || document.hidden) return;
-  if (isMobile() && lastFrameTimestamp !== null) {
-    const frameInterval = timestamp - lastFrameTimestamp;
-    if (frameInterval > 24) {
-      slowFrameCount++;
-      fastFrameCount = 0;
-    } else if (frameInterval < 19) {
-      fastFrameCount++;
-      slowFrameCount = 0;
-    } else {
-      slowFrameCount = fastFrameCount = 0;
-    }
-    if (slowFrameCount >= 45 && adaptiveResolutionScale > 0.75) {
-      adaptiveResolutionScale = Math.max(0.75, adaptiveResolutionScale - 0.125);
-      slowFrameCount = fastFrameCount = 0;
-    } else if (fastFrameCount >= 180 && adaptiveResolutionScale < 1.0) {
-      adaptiveResolutionScale = Math.min(1.0, adaptiveResolutionScale + 0.125);
-      slowFrameCount = fastFrameCount = 0;
-    }
-  }
-  lastFrameTimestamp = timestamp;
   const dt = calcDeltaTime();
   if (resizeCanvas()) initFramebuffers();
   updateColors(dt);
@@ -1498,10 +1472,8 @@ function calcDeltaTime() {
 }
 
 function resizeCanvas() {
-  let width = scaleByPixelRatio(canvas.clientWidth) * (isMobile() ? adaptiveResolutionScale : 1.0);
-  let height = scaleByPixelRatio(canvas.clientHeight) * (isMobile() ? adaptiveResolutionScale : 1.0);
-  width = Math.floor(width);
-  height = Math.floor(height);
+  let width = scaleByPixelRatio(canvas.clientWidth);
+  let height = scaleByPixelRatio(canvas.clientHeight);
   if (canvas.width != width || canvas.height != height) {
     canvas.width = width;
     canvas.height = height;
