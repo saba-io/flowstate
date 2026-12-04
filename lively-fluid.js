@@ -35,6 +35,7 @@ let contextLost = false;
 const resources = { programs: new Set(), shaders: new Set(), buffers: new Set(), framebuffers: new Set(), textures: new Set() };
 
 const canvas = document.getElementsByTagName("canvas")[0];
+let adaptiveResolutionScale = 1.0;
 resizeCanvas();
 
 let config = {
@@ -373,6 +374,8 @@ const { gl, ext } = getWebGLContext(canvas);
 
 if (isMobile()) {
   config.DYE_RESOLUTION = 512;
+  config.BLOOM_RESOLUTION = 128;
+  config.SUNRAYS_RESOLUTION = 128;
 }
 if (!ext.supportLinearFiltering) {
   config.DYE_RESOLUTION = 512;
@@ -1407,11 +1410,16 @@ multipleSplats(parseInt(Math.random() * 20) + 5);
 
 let lastUpdateTime = Date.now();
 let colorUpdateTimer = 0.0;
+let lastFrameTimestamp = null;
+let slowFrameCount = 0;
+let fastFrameCount = 0;
 function onVisibilityChange() {
   if (document.hidden) {
     cancelAnimationFrame(frameId); frameId = 0;
   } else if (!disposed && !contextLost && !frameId) {
     lastUpdateTime = Date.now();
+    lastFrameTimestamp = null;
+    slowFrameCount = fastFrameCount = 0;
     frameId = requestAnimationFrame(update);
   }
 }
@@ -1447,9 +1455,29 @@ function cleanup() {
   resources.framebuffers.clear(); resources.textures.clear();
 }
 
-function update() {
+function update(timestamp) {
   frameId = 0;
   if (disposed || contextLost || document.hidden) return;
+  if (isMobile() && lastFrameTimestamp !== null) {
+    const frameInterval = timestamp - lastFrameTimestamp;
+    if (frameInterval > 24) {
+      slowFrameCount++;
+      fastFrameCount = 0;
+    } else if (frameInterval < 19) {
+      fastFrameCount++;
+      slowFrameCount = 0;
+    } else {
+      slowFrameCount = fastFrameCount = 0;
+    }
+    if (slowFrameCount >= 45 && adaptiveResolutionScale > 0.75) {
+      adaptiveResolutionScale = Math.max(0.75, adaptiveResolutionScale - 0.125);
+      slowFrameCount = fastFrameCount = 0;
+    } else if (fastFrameCount >= 180 && adaptiveResolutionScale < 1.0) {
+      adaptiveResolutionScale = Math.min(1.0, adaptiveResolutionScale + 0.125);
+      slowFrameCount = fastFrameCount = 0;
+    }
+  }
+  lastFrameTimestamp = timestamp;
   const dt = calcDeltaTime();
   if (resizeCanvas()) initFramebuffers();
   updateColors(dt);
@@ -1470,8 +1498,10 @@ function calcDeltaTime() {
 }
 
 function resizeCanvas() {
-  let width = scaleByPixelRatio(canvas.clientWidth);
-  let height = scaleByPixelRatio(canvas.clientHeight);
+  let width = scaleByPixelRatio(canvas.clientWidth) * (isMobile() ? adaptiveResolutionScale : 1.0);
+  let height = scaleByPixelRatio(canvas.clientHeight) * (isMobile() ? adaptiveResolutionScale : 1.0);
+  width = Math.floor(width);
+  height = Math.floor(height);
   if (canvas.width != width || canvas.height != height) {
     canvas.width = width;
     canvas.height = height;
@@ -1748,13 +1778,13 @@ function correctRadius(radius) {
 const pointer = pointers[0];
 window.addEventListener("pointerdown", event => {
   if (disposed || contextLost || event.pointerType === "mouse") return;
-  updatePointerDownData(pointer, event.pointerId, scaleByPixelRatio(event.clientX), scaleByPixelRatio(event.clientY));
+  updatePointerDownData(pointer, event.pointerId, event.clientX / canvas.clientWidth * canvas.width, event.clientY / canvas.clientHeight * canvas.height);
 }, { signal: lifecycle.signal });
 window.addEventListener("pointermove", event => {
   if (disposed || contextLost || document.hidden) return;
   if (event.pointerType !== "mouse" && !pointer.down) return;
-  const x = scaleByPixelRatio(event.clientX);
-  const y = scaleByPixelRatio(event.clientY);
+  const x = event.clientX / canvas.clientWidth * canvas.width;
+  const y = event.clientY / canvas.clientHeight * canvas.height;
   if (event.pointerType === "mouse" && !pointer.down) updatePointerDownData(pointer, -1, x, y);
   updatePointerMoveData(pointer, x, y);
 }, { signal: lifecycle.signal });
@@ -1924,7 +1954,7 @@ function getTextureScale(texture, width, height) {
 }
 
 function scaleByPixelRatio(input) {
-  let pixelRatio = Math.min(window.devicePixelRatio || 1, isMobile() ? 1.5 : 2);
+  let pixelRatio = Math.min(window.devicePixelRatio || 1, isMobile() ? 1.0 : 2);
   return Math.floor(input * pixelRatio);
 }
 
