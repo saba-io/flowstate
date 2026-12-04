@@ -1,6 +1,6 @@
 # Flowstate
 
-An interactive, single-screen landing page for deep work. The fluid background adapts the MIT-licensed [WebGL Fluid Simulation](https://github.com/rocksdanister/WebGL-Fluid-Simulation) by Pavel Dobryakov; see [LICENSE](LICENSE). The page uses HTML, CSS and vanilla JavaScript without a build step.
+An interactive, single-screen landing page for deep work. The page uses HTML, CSS and vanilla JavaScript without a build step. See [LICENSE](LICENSE) for MIT license details.
 
 ## Run locally
 
