@@ -10,4 +10,4 @@ The waitlist form validates email addresses in the browser only and does not sto
 
 ## Live Site
 
-[Flowstate on ChatGPT Sites](https://flowstate-ink-20261203.earlypuppy32.chatgpt.site/) (owner-private access).
+[Flowstate](https://saba-io.github.io/flowstate/).
