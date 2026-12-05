@@ -6,3 +6,12 @@ html[data-fluid-mode="touch"] .hero { touch-action: pinch-zoom; }
 /* Shared colour control; no changes to canvas or simulation settings. */
 .fluid-color-toggle{flex:none;min-height:44px;padding:0 14px;border:1px solid rgba(255,255,255,.24);border-radius:100px;background:rgba(0,0,0,.65);color:#eef0f6;font-size:12px;cursor:pointer;white-space:nowrap}
 @media(max-width:520px){.footer{flex-wrap:wrap}.fluid-color-toggle{min-height:44px}}
+
+.fluid-colour-controls{position:relative;display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center}.fluid-colour-controls [hidden]{display:none!important}.fluid-picker{position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);width:min(280px,calc(100vw - 32px));max-height:65vh;overflow:auto;z-index:10;padding:14px;border:1px solid #555;border-radius:16px;background:#15151c;color:#eef0f6;display:grid;gap:9px;text-align:left;box-shadow:0 12px 40px #0008}.fluid-picker label{display:grid;gap:4px}.fluid-picker input{width:100%;min-width:0;accent-color:var(--picker-colour,#a855ff)}.fluid-picker input[type=text]{background:#24242d;color:inherit;border:1px solid #666;border-radius:6px;padding:6px}.fluid-picker input[type=color]{height:36px}.fluid-presets{display:flex;flex-wrap:wrap;gap:6px}.fluid-presets button{width:26px;height:26px;border:1px solid #aaa;border-radius:50%;cursor:pointer}.fluid-colour-controls :focus-visible{outline:2px solid white;outline-offset:2px}
+
+/* Colour picker tracks follow the shared HSL state. */
+.fluid-picker input[type=range]{appearance:none;-webkit-appearance:none;height:24px;margin:0;background:transparent;cursor:pointer}
+.fluid-picker input[type=range]::-webkit-slider-runnable-track{height:10px;border-radius:10px;background:var(--slider-track,#777)}
+.fluid-picker input[type=range]::-moz-range-track{height:10px;border-radius:10px;background:var(--slider-track,#777)}
+.fluid-picker input[type=range]::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:18px;height:18px;margin-top:-4px;border:2px solid #fff;border-radius:50%;background:var(--picker-colour,#a855ff);box-shadow:0 0 3px #000}
+.fluid-picker input[type=range]::-moz-range-thumb{width:14px;height:14px;border:2px solid #fff;border-radius:50%;background:var(--picker-colour,#a855ff);box-shadow:0 0 3px #000}

@@ -1484,7 +1484,7 @@ function resizeCanvas() {
 }
 
 function updateColors(dt) {
-  if (!config.COLORFUL || document.documentElement.dataset.fluidColor === "single") return;
+  if (!config.COLORFUL || ["single", "manual"].includes(document.documentElement.dataset.fluidColor)) return;
 
   colorUpdateTimer += dt * config.COLOR_UPDATE_SPEED;
   if (colorUpdateTimer >= 1) {
@@ -1708,7 +1708,7 @@ function splatPointer(pointer) {
   window.__livelyFluidStatus.pointerSplats++;
   let dx = pointer.deltaX * config.SPLAT_FORCE;
   let dy = pointer.deltaY * config.SPLAT_FORCE;
-  splat(pointer.texcoordX, pointer.texcoordY, dx, dy, pointer.color);
+  splat(pointer.texcoordX, pointer.texcoordY, dx, dy, manualFluidColor() || pointer.color);
 }
 
 function multipleSplats(amount) {
@@ -1828,7 +1828,15 @@ function correctDeltaY(delta) {
   return delta;
 }
 
+function manualFluidColor() {
+  if (document.documentElement.dataset.fluidColor !== "manual") return null;
+  const c = hexToRgb(document.documentElement.dataset.fluidCustomColour || "#a855ff");
+  return c ? {r:c.r/255*0.15,g:c.g/255*0.15,b:c.b/255*0.15} : null;
+}
+
 function generateColor() {
+  const manual = manualFluidColor();
+  if (manual) return manual;
   let c = HSVtoRGB(Math.random(), 1.0, 1.0);
   if (!config.CUSTOM_COLOR)
   {
