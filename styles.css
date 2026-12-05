@@ -2,3 +2,7 @@
 
 /* Reserve hero drags for fluid; pinch zoom and scrolling outside hero remain native. */
 html[data-fluid-mode="touch"] .hero { touch-action: pinch-zoom; }
+
+/* Shared colour control; no changes to canvas or simulation settings. */
+.fluid-color-toggle{flex:none;min-height:44px;padding:0 14px;border:1px solid rgba(255,255,255,.24);border-radius:100px;background:rgba(0,0,0,.65);color:#eef0f6;font-size:12px;cursor:pointer;white-space:nowrap}
+@media(max-width:520px){.footer{flex-wrap:wrap}.fluid-color-toggle{min-height:44px}}

@@ -1484,7 +1484,7 @@ function resizeCanvas() {
 }
 
 function updateColors(dt) {
-  if (!config.COLORFUL) return;
+  if (!config.COLORFUL || document.documentElement.dataset.fluidColor === "single") return;
 
   colorUpdateTimer += dt * config.COLOR_UPDATE_SPEED;
   if (colorUpdateTimer >= 1) {

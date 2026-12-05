@@ -25,3 +25,22 @@ form.addEventListener('submit', event => {
   message.textContent = 'Thanks for your interest. This preview does not store email addresses.';
   form.reset();
 });
+
+// Colour preference only: both engines read the same mode without restarting.
+(() => {
+  const button = document.getElementById('fluid-color-toggle');
+  const key = 'flowstate.fluidColor';
+  let mode = 'multi';
+  try { if (localStorage.getItem(key) === 'single') mode = 'single'; } catch (_) {}
+  function apply() {
+    document.documentElement.dataset.fluidColor = mode;
+    button.setAttribute('aria-pressed', String(mode === 'multi'));
+    button.textContent = mode === 'multi' ? 'Multicolour' : 'Single colour';
+  }
+  apply();
+  button.addEventListener('click', () => {
+    mode = mode === 'multi' ? 'single' : 'multi';
+    apply();
+    try { localStorage.setItem(key, mode); } catch (_) {}
+  });
+})();
