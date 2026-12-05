@@ -1748,6 +1748,9 @@ function correctRadius(radius) {
 // The fixed canvas does not intercept links, forms or scrolling. Browser-level
 // pointer events feed the original pointer math across the entire viewport.
 const pointer = pointers[0];
+const MOUSE_GESTURE_IDLE_MS = 150;
+let lastMouseMove = -Infinity;
+let lastMouseSingleMode = false;
 window.addEventListener("pointerdown", event => {
   if (disposed || contextLost || event.pointerType === "mouse") return;
   updatePointerDownData(pointer, event.pointerId, event.clientX / canvas.clientWidth * canvas.width, event.clientY / canvas.clientHeight * canvas.height);
@@ -1759,6 +1762,19 @@ window.addEventListener("pointermove", event => {
   const y = event.clientY / canvas.clientHeight * canvas.height;
   if (event.pointerType === "mouse" && !pointer.down) updatePointerDownData(pointer, -1, x, y);
   updatePointerMoveData(pointer, x, y);
+
+  if (event.pointerType === "mouse" && pointer.moved) {
+    const now = performance.now();
+    const single = document.documentElement.dataset.fluidColor === "single";
+
+    if (single && (!lastMouseSingleMode ||
+        now - lastMouseMove >= MOUSE_GESTURE_IDLE_MS)) {
+      pointer.color = generateColor();
+    }
+
+    lastMouseMove = now;
+    lastMouseSingleMode = single;
+  }
 }, { signal: lifecycle.signal });
 window.addEventListener("pointerup", event => {
   if (event.pointerType !== "mouse") updatePointerUpData(pointer);
