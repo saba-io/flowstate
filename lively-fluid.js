@@ -365,9 +365,8 @@ function pointerPrototype() {
   this.color = [30, 0, 300];
 }
 
-let pointers = [];
+const pointers = new Map();
 let splatStack = [];
-pointers.push(new pointerPrototype());
 
 const { gl, ext } = getWebGLContext(canvas);
 
@@ -1412,6 +1411,7 @@ let colorUpdateTimer = 0.0;
 function onVisibilityChange() {
   if (document.hidden) {
     cancelAnimationFrame(frameId); frameId = 0;
+    pointers.clear();
   } else if (!disposed && !contextLost && !frameId) {
     lastUpdateTime = Date.now();
     frameId = requestAnimationFrame(update);
@@ -1419,7 +1419,7 @@ function onVisibilityChange() {
 }
 document.addEventListener("visibilitychange", onVisibilityChange, { signal: lifecycle.signal });
 canvas.addEventListener("webglcontextlost", event => {
-  event.preventDefault(); contextLost = true; cancelAnimationFrame(frameId); frameId = 0;
+  event.preventDefault(); pointers.clear(); contextLost = true; cancelAnimationFrame(frameId); frameId = 0;
   window.__livelyFluidStatus.error = "WebGL context lost";
 }, { signal: lifecycle.signal });
 canvas.addEventListener("webglcontextrestored", () => location.reload(), { signal: lifecycle.signal });
@@ -1440,6 +1440,7 @@ function cleanup() {
   disposed = true;
   cancelAnimationFrame(frameId); frameId = 0;
   lifecycle.abort();
+  pointers.clear();
   for (const program of resources.programs) gl.deleteProgram(program);
   for (const shader of resources.shaders) gl.deleteShader(shader);
   for (const buffer of resources.buffers) gl.deleteBuffer(buffer);
@@ -1497,11 +1498,28 @@ function updateColors(dt) {
 function applyInputs() {
   if (splatStack.length > 0) multipleSplats(splatStack.pop());
 
-  pointers.forEach((p) => {
-    if (p.moved) {
-      p.moved = false;
-      splatPointer(p);
+  pointers.forEach((p, id) => {
+    if (p.tap) {
+      const tap = p.tap;
+      // A small radial impulse and dye deposit even without movement.
+      const strength = 35;
+      const offset = 0.006;
+      for (let i = 0; i < 4; i++) {
+        const angle = i * Math.PI / 2;
+        const dx = Math.cos(angle), dy = Math.sin(angle);
+        splat(Math.max(0, Math.min(1, tap.x + offset * dx)),
+          Math.max(0, Math.min(1, tap.y + offset * dy)),
+          strength * dx, strength * dy, tap.color);
+      }
+      window.__livelyFluidStatus.pointerSplats += 4;
+      p.tap = null;
     }
+    if (p.moved) {
+      splatPointer(p);
+      p.moved = false;
+      p.deltaX = p.deltaY = 0;
+    }
+    if (!p.down) pointers.delete(id);
   });
 }
 
@@ -1747,23 +1765,52 @@ function correctRadius(radius) {
 
 // The fixed canvas does not intercept links, forms or scrolling. Browser-level
 // pointer events feed the original pointer math across the entire viewport.
-const pointer = pointers[0];
+const inputOptions = { passive: true, capture: true, signal: lifecycle.signal };
+function pointerPosition(event) {
+  const rect = canvas.getBoundingClientRect();
+  if (!rect.width || !rect.height || !canvas.width || !canvas.height) return null;
+  return {
+    x: Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)) * canvas.width,
+    y: Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height)) * canvas.height
+  };
+}
+function inputReady() { return !disposed && !contextLost && !document.hidden; }
 window.addEventListener("pointerdown", event => {
-  if (disposed || contextLost || event.pointerType === "mouse") return;
-  updatePointerDownData(pointer, event.pointerId, event.clientX / canvas.clientWidth * canvas.width, event.clientY / canvas.clientHeight * canvas.height);
-}, { signal: lifecycle.signal });
+  if (!inputReady() || event.pointerType === "mouse") return;
+  const pos = pointerPosition(event);
+  if (!pos) return;
+  const p = new pointerPrototype();
+  updatePointerDownData(p, event.pointerId, pos.x, pos.y);
+  p.tap = { x: p.texcoordX, y: p.texcoordY, color: p.color };
+  pointers.set(event.pointerId, p);
+  // Native implicit touch capture is sufficient; do not capture links or forms.
+}, inputOptions);
 window.addEventListener("pointermove", event => {
-  if (disposed || contextLost || document.hidden) return;
-  if (event.pointerType !== "mouse" && !pointer.down) return;
-  const x = event.clientX / canvas.clientWidth * canvas.width;
-  const y = event.clientY / canvas.clientHeight * canvas.height;
-  if (event.pointerType === "mouse" && !pointer.down) updatePointerDownData(pointer, -1, x, y);
-  updatePointerMoveData(pointer, x, y);
-}, { signal: lifecycle.signal });
-window.addEventListener("pointerup", event => {
-  if (event.pointerType !== "mouse") updatePointerUpData(pointer);
-}, { signal: lifecycle.signal });
-window.addEventListener("pointercancel", () => updatePointerUpData(pointer), { signal: lifecycle.signal });
+  if (!inputReady()) return;
+  const pos = pointerPosition(event);
+  if (!pos) return;
+  let p = pointers.get(event.pointerId);
+  if (!p || !p.down) {
+    if (event.pointerType !== "mouse") return;
+    p = new pointerPrototype();
+    updatePointerDownData(p, event.pointerId, pos.x, pos.y);
+    pointers.set(event.pointerId, p);
+    return;
+  }
+  updatePointerMoveData(p, pos.x, pos.y);
+}, inputOptions);
+function releasePointer(event) {
+  if (event.pointerType === "mouse") return;
+  const p = pointers.get(event.pointerId);
+  if (p) updatePointerUpData(p);
+}
+window.addEventListener("pointerup", releasePointer, inputOptions);
+window.addEventListener("pointercancel", releasePointer, inputOptions);
+window.addEventListener("lostpointercapture", releasePointer, inputOptions);
+window.addEventListener("pointerout", event => {
+  if (event.pointerType === "mouse" && !event.relatedTarget) pointers.delete(event.pointerId);
+}, inputOptions);
+window.addEventListener("blur", () => pointers.clear(), inputOptions);
 
 function updatePointerDownData(pointer, id, posX, posY) {
   pointer.id = id;
@@ -1783,8 +1830,8 @@ function updatePointerMoveData(pointer, posX, posY) {
   pointer.prevTexcoordY = pointer.texcoordY;
   pointer.texcoordX = posX / canvas.width;
   pointer.texcoordY = 1.0 - posY / canvas.height;
-  pointer.deltaX = correctDeltaX(pointer.texcoordX - pointer.prevTexcoordX);
-  pointer.deltaY = correctDeltaY(pointer.texcoordY - pointer.prevTexcoordY);
+  pointer.deltaX = Math.max(-0.2, Math.min(0.2, pointer.deltaX + correctDeltaX(pointer.texcoordX - pointer.prevTexcoordX)));
+  pointer.deltaY = Math.max(-0.2, Math.min(0.2, pointer.deltaY + correctDeltaY(pointer.texcoordY - pointer.prevTexcoordY)));
   pointer.moved = Math.abs(pointer.deltaX) > 0 || Math.abs(pointer.deltaY) > 0;
 }
 
