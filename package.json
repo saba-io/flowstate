@@ -1,0 +1,66 @@
+{
+  "name": "flowstate",
+  "version": "1.0.0",
+  "description": "Interactive GPU-powered fluid experience",
+  "author": "Sabareesh M",
+  "license": "MIT",
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "build:linux": "electron-builder --linux AppImage --x64 --publish never",
+    "build:windows": "electron-builder --win nsis portable --x64 --publish never"
+  },
+  "build": {
+    "appId": "io.saba.flowstate",
+    "productName": "Flowstate",
+    "asar": true,
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "desktop/**/*",
+      "*.html",
+      "*.css",
+      "*.js",
+      "*.png",
+      "assets/**/*",
+      "LICENSE",
+      "build/icon.png"
+    ],
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Utility",
+      "artifactName": "Flowstate-${version}-${arch}.${ext}",
+      "icon": "build/icon.png",
+      "syncDesktopName": true
+    },
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "build/icon.ico",
+      "publisherName": "Sabareesh M"
+    },
+    "nsis": {
+      "artifactName": "Flowstate-Setup-${version}.${ext}",
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Flowstate",
+      "uninstallDisplayName": "Flowstate"
+    },
+    "portable": {
+      "artifactName": "Flowstate-Portable-${version}.${ext}"
+    }
+  },
+  "devDependencies": {
+    "electron": "45.6.1",
+    "electron-builder": "26.18.0"
+  },
+  "desktopName": "flowstate.desktop"
+}
