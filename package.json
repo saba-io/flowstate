@@ -41,8 +41,7 @@
         "nsis",
         "portable"
       ],
-      "icon": "build/icon.ico",
-      "publisherName": "Sabareesh M"
+      "icon": "build/icon.ico"
     },
     "nsis": {
       "artifactName": "Flowstate-Setup-${version}.${ext}",
