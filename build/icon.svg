@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<defs>
+<linearGradient id="fluid" x1="0%" y1="0%" x2="100%" y2="100%">
+<stop offset="0%" stop-color="#ff0080"/>
+<stop offset="35%" stop-color="#a855ff"/>
+<stop offset="70%" stop-color="#2563ff"/>
+<stop offset="100%" stop-color="#00ffee"/>
+</linearGradient>
+<filter id="glow">
+<feGaussianBlur stdDeviation="12"/>
+</filter>
+</defs>
+<rect width="512" height="512" rx="110" fill="#050507"/>
+<g fill="none" stroke="url(#fluid)" stroke-linecap="round">
+<path d="M256 256 C90 45 25 365 165 330 C290 290 330 80 405 195 C505 345 320 410 256 256Z" stroke-width="40" filter="url(#glow)" opacity=".8"/>
+<path d="M256 256 C90 45 25 365 165 330 C290 290 330 80 405 195 C505 345 320 410 256 256Z" stroke-width="20"/>
+</g>
+</svg>
